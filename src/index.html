@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>The Biggest Snowball Ever</title>
+  <style>
+    /* CSS */
+  </style>
+  <main>
+    <aside>
+      <button id="chapters" aria-label="Game menu">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 6Q7 3 1 5V20Q7 18 12 21Q17 18 23 20V5Q17 3 12 6V21" />
+        </svg>
+      </button>
+      <div id="mission" aria-live="polite"></div>
+    </aside>
+    <section>
+      <canvas
+        tabindex="0"
+        width="1536"
+        height="1024"
+        aria-label="Roll the snowball using arrow keys, WASD or touch"
+      ></canvas>
+      <div id="notice" hidden></div>
+    </section>
+    <button id="nextArt" hidden>Next scene →</button>
+  </main>
+  <dialog id="book">
+    <small id="chapter"></small>
+    <h2 id="name"></h2>
+    <div id="grid"></div>
+    <p id="hint">
+      Use arrow keys, WASD, drag or tilt. Roll across fresh snow to grow. Blue
+      tracks need time to fill in. Pick up the pictured treasures, then roll
+      into the sparkling prize. Ice makes you slide. Lights slow you down until
+      they wind up. Big obstacles knock snow off.
+    </p>
+    <nav>
+      <button id="art" aria-label="View artwork">
+        <svg viewBox="0 0 24 24">
+          <rect x="2" y="3" width="20" height="18" rx="2" />
+          <circle cx="8" cy="9" r="2" />
+          <path d="M2 18L8 13L12 16L17 10L22 16" /></svg
+        ><span>Artwork</span>
+      </button>
+      <button id="restart" aria-label="Restart chapter" title="Restart chapter">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6" />
+        </svg></button
+      ><label id="weather"
+        ><span>Snowfall </span
+        ><select id="rate" aria-label="Snowfall">
+          <option value="auto" selected>By chapter</option>
+          <option value="12">Fast</option>
+          <option value="35">Normal</option>
+          <option value="90">Slow</option>
+          <option value="0">Off</option>
+        </select></label
+      ><button id="sound">Sound on</button><button id="tilt">Enable tilt</button
+      ><button id="zero" hidden>Recalibrate</button>
+    </nav>
+    <div id="motion" role="status"></div>
+    <button class="primary" id="closeBook">Back to the snow</button>
+  </dialog>
+  <dialog id="win">
+    <small id="ribbon"></small><br /><img id="prize" alt="" />
+    <h2 id="result"></h2>
+    <p id="summary"></p>
+    <button class="primary" id="next"></button
+    ><button id="again">Play again</button>
+  </dialog>
+  <script>
+    /* GAME */
+  </script>
+</html>
