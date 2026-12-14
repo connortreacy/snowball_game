@@ -74,58 +74,146 @@ function footprints(dt) {
   }
   prints = prints.filter((p) => p.alpha > 0);
 }
-function movePets(dt) {
-  for (let o of pets) {
-    if (o.hop > 0) {
-      let prev = o.hop;
-      o.hop = Math.max(0, o.hop - dt / o.duration);
-      let f = (1 - o.hop) * o.steps,
-        step = Math.floor(f),
-        phase = f - step;
-      if (step > Math.floor((1 - prev) * o.steps)) stamp(o, step / o.steps);
-      let t = (step + clamp((phase - 0.13) / 0.74, 0, 1)) / o.steps;
-      o.x = o.ox + (o.tx - o.ox) * t;
-      o.y = o.oy + (o.ty - o.oy) * t;
-      o.frame = phase;
-    } else if (dist(o.x - x, o.y - y) < r * depth(y) + 85 * depth(o.y)) {
-      o.ox = o.x;
-      o.oy = o.y;
-      let score = -Infinity;
-      for (let j = 0; j < 36; j++) {
-        let a = clamp(o.x + rand() * 520 - 260, 170, 1360),
-          b = clamp(o.y + rand() * 390 - 195, 455, 824);
-        if (course) b = clamp(b, lane(a) - 105, lane(a) + 105);
-        let value =
-          Math.min(300, dist(a - x, b - y)) +
-          Math.min(210, dist(a - o.x, b - o.y)) +
-          Math.min(
-            125,
-            ...items.map((i) => dist(a - i.x, b - i.y)),
-            ...pets.filter((i) => i !== o).map((i) => dist(a - i.x, b - i.y)),
-          ) +
-          rand() * 40;
-        if (value > score) {
-          score = value;
-          o.tx = a;
-          o.ty = b;
-        }
-      }
-      o.flip = o.tx < o.x;
-      o.steps = clamp(
-        Math.round(
-          dist(o.tx - o.x, o.ty - o.y) /
-            ([68, 111, 94, 105, 118, 136][o.id - 18] * depth(o.y)),
-        ),
-        1,
-        4,
-      );
-      o.duration = o.steps * [0.32, 0.42, 0.35, 0.47, 0.38, 0.43][o.id - 18];
-      o.hop = 1;
-      o.frame = 0;
-      stamp(o, 0);
+function startHop(o, tx, ty) {
+  o.ox = o.x;
+  o.oy = o.y;
+  o.tx = clamp(tx, 155, 1380);
+  o.ty = course
+    ? clamp(ty, lane(o.tx) - 107, lane(o.tx) + 107)
+    : clamp(ty, 420, 875);
+  o.flip = o.tx < o.x;
+  let stride = [68, 111, 94, 105, 118, 136][o.id - 18] * depth(o.y);
+  o.steps = clamp(Math.round(dist(o.tx - o.x, o.ty - o.y) / stride), 1, 4);
+  o.duration = o.steps * [0.32, 0.42, 0.35, 0.47, 0.38, 0.43][o.id - 18];
+  o.hop = 1;
+  o.frame = 0;
+  stamp(o, 0);
+}
+function retreat(o) {
+  let score = -Infinity,
+    tx = o.x,
+    ty = o.y;
+  for (let j = 0; j < 36; j++) {
+    let a = clamp(o.x + rand() * 520 - 260, 170, 1360),
+      b = clamp(o.y + rand() * 390 - 195, 455, 824);
+    if (course) b = clamp(b, lane(a) - 105, lane(a) + 105);
+    let value =
+      Math.min(300, dist(a - x, b - y)) +
+      Math.min(210, dist(a - o.x, b - o.y)) +
+      Math.min(
+        125,
+        ...[...rocks, ...items, ...pets]
+          .filter((i) => i !== o)
+          .map((i) => dist(a - i.x, b - i.y)),
+      ) +
+      rand() * 40;
+    if (value > score) {
+      score = value;
+      tx = a;
+      ty = b;
     }
   }
+  startHop(o, tx, ty);
 }
+function snackIndex() {
+  return stuck.findIndex((s) => s.bonus && (s.id === 1 || s.id === 7));
+}
+function planHop(o) {
+  if (o.cooldown > 0) return;
+  let d = dist(x - o.x, y - o.y);
+  let hunter = o.id === 20 || o.id === 22,
+    hungry = o.id === 19 && snackIndex() !== -1;
+  let hitch = o.id === 18 && dist(vx, vy) > 35;
+  if (
+    (hunter || hungry || hitch) &&
+    d < depth(y) * (hunter ? 440 : 350) &&
+    d > r + 14
+  ) {
+    let dx = x + 0.16 * vx - o.x,
+      dy = y + 0.16 * vy - o.y;
+    let k = Math.min(1, (hunter ? 130 : 106) / Math.max(1, dist(dx, dy)));
+    startHop(o, o.x + dx * k, o.y + dy * k);
+  } else if (
+    d < r * depth(y) + 85 * depth(o.y) &&
+    ((o.id === 19 && !hungry) || (o.id === 18 && !hitch) || d < 1)
+  ) {
+    retreat(o);
+  }
+}
+function interactWithPets(dt) {
+  for (let o of pets) {
+    if (o.riding) {
+      o.x = x;
+      o.y = y;
+      o.riding = Math.max(0, o.riding - dt);
+      if (!o.riding) {
+        o.cooldown = 6;
+        retreat(o);
+      }
+      continue;
+    }
+    if (o.cooldown > 0) continue;
+    let dx = x - o.x,
+      dy = y - o.y,
+      d = dist(dx, dy);
+    if (d > r * depth(y) + sizes[o.id] * depth(o.y) * 0.32) continue;
+    let snack = snackIndex();
+    o.cooldown = 4.5;
+    if (o.id === 18) {
+      o.riding = 3.5;
+      o.hop = 0;
+      tone(1318, 0.14, 0.08, 0, 1760);
+      tone(1568, 0.18, 0.07, 0.14, 1976);
+    } else {
+      if (o.id === 19 && snack >= 0) {
+        let [food] = stuck.splice(snack, 1);
+        o.munch = food.id;
+        o.chew = 0.95;
+        tone(490, 0.09, 0.08, 0, 245);
+        tone(440, 0.12, 0.08, 0.12, 220);
+        if (!msg)
+          say(
+            food.id === 1
+              ? "The rabbit nabbed a carrot!"
+              : "The rabbit nabbed an apple!",
+          );
+      } else if (o.id !== 19) {
+        // A soft deflection never costs a goal or any snow.
+        let heavy = o.id === 21 || o.id === 23;
+        let push = heavy ? 186 : 105,
+          normal = Math.max(d, 1);
+        vx = vx * (heavy ? 0.24 : 0.57) + push * (d ? dx / normal : 1);
+        vy = vy * (heavy ? 0.24 : 0.57) + (push * dy) / normal;
+        recoil = Math.max(recoil, heavy ? 0.18 : 0.11);
+        tone(heavy ? 190 : 340, 0.18, 0.1, 0, heavy ? 95 : 490);
+      }
+      retreat(o);
+    }
+    break;
+  }
+}
+function movePets(dt) {
+  for (let o of pets) {
+    o.cooldown = Math.max(0, (o.cooldown || 0) - dt);
+    o.chew = Math.max(0, (o.chew || 0) - dt);
+    if (o.riding) continue;
+    if (!o.hop) {
+      planHop(o);
+      continue;
+    }
+    let prev = o.hop;
+    o.hop = Math.max(0, o.hop - dt / o.duration);
+    let f = (1 - o.hop) * o.steps,
+      step = Math.floor(f),
+      phase = f - step;
+    if (step > Math.floor((1 - prev) * o.steps)) stamp(o, step / o.steps);
+    let t = (step + clamp((phase - 0.13) / 0.74, 0, 1)) / o.steps;
+    o.x = o.ox + (o.tx - o.ox) * t;
+    o.y = o.oy + (o.ty - o.oy) * t;
+    o.frame = phase;
+  }
+}
+
 poses.push(
   [30, 99, 353, 278, 104],
   [442, 58, 398, 320, 123],
@@ -175,6 +263,14 @@ function animal(o) {
       -sizes[o.id] * 0.46 + sin(clock * 3 + o.phase) * 1.5,
       sizes[o.id],
       sin(clock * 2 + o.phase) * 0.035,
+    );
+  if (o.chew > 0)
+    sprite(
+      o.munch,
+      w * 0.44,
+      -h * 0.56 - lift,
+      sizes[o.munch] * Math.min(0.76, o.chew * 1.45),
+      -0.32 + sin(o.chew * 28) * 0.14,
     );
   g.restore();
 }

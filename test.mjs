@@ -14,7 +14,7 @@ function el() {
     setAttribute() {},
   };
 }
-for (let file of ["chapters", "mechanics", "settings"]) {
+for (let file of ["chapters", "mechanics", "settings", "winter"]) {
   const elements = new Map();
   const document = {
     getElementById(id) {

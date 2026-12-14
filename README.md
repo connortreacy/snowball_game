@@ -7,6 +7,8 @@ A nine-chapter winter game for touch, tilt and keyboard. Roll through fresh snow
 - Drag on the snow, use arrow keys or WASD, or open the book and choose **Enable tilt** in Safari over HTTPS. Allow motion access while holding the iPad comfortably. Use **Recalibrate** after changing grip.
 - The book opens chapter select, sound, snowfall and artwork controls. Escape opens the book on desktop.
 - Objects wider or taller than the ball bounce it back. A fresh impact removes 10% of its volume. Ice carries momentum, and loose lights slow the ball until the wire winds around it.
+- Rocks stay put even when you grow larger. Ice never adds snow. Watch the flakes to read the crosswind, especially when sliding.
+- Robins give a brief speed boost. Rabbits can eat spare carrots or apples, while cats and foxes chase you. Sheep and reindeer can knock you sideways. Animals cannot take required pickups.
 - The Skating Pond tests braking. The Night Train gives you 36 seconds and Alpine Pass gives you 29. Both timers start with movement and pause while the book is open.
 - On Sleigh Hill, catch 12 of 19 presents, then reach the sleigh. Steer uphill to brake. Missed the target? Retry directly from the result screen.
 

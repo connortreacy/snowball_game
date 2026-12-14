@@ -1,8 +1,23 @@
+// Preserve physical size on both sides of the ball. The snow itself
+// occludes the far hemisphere, rather than miniaturising the pickups.
+function drawPickups(b, front) {
+  for (const {
+    id,
+    v: [u, v, z],
+  } of stuck) {
+    if (z >= 0 !== front || z < -0.92) continue;
+    const size = sizes[id];
+    const radius = r + 0.08 * size;
+    sprite(id, x + u * radius, b + v * radius, size, Math.atan2(v, u) + PI / 2);
+  }
+}
 function ball() {
   drawLights(false);
   let b = y - r * 0.72;
   oval(x + 8, y + 4, r * 1.09, r * 0.52, "#536b9929");
   oval(x + 3, y, r * 0.78, r * 0.36, "#43567f45");
+  stuck.sort((a, b) => a.v[2] - b.v[2]);
+  drawPickups(b, false);
   let grad = g.createRadialGradient(x - r * 0.39, b - r * 0.51, 1, x, b, r);
   grad.addColorStop(0, "#fffef4");
   grad.addColorStop(0.5, "#f7faff");
@@ -24,19 +39,16 @@ function ball() {
       g.lineTo(x + (u + l) * r, b + (v - l * 0.67) * r);
       g.stroke();
     }
-  for (let {
-    id,
-    v: [u, v, z],
-  } of stuck.sort((a, b) => a.v[2] - b.v[2]))
-    if (z > -0.13 && id !== 15)
-      sprite(
-        id,
-        x + u * r * 0.94,
-        b + v * r * 0.94,
-        Math.min(sizes[id] * 0.74, r * 0.63) * (0.78 + z * 0.22),
-        Math.atan2(v, u) + PI / 2,
-      );
+  drawPickups(b, true);
   drawLights(true);
+  for (const o of pets)
+    if (o.riding) {
+      g.save();
+      g.translate(x, b - r - 27 + sin(clock * 9) * 2);
+      g.scale(vx < 0 ? -1 : 1, 1);
+      sprite(18, 0, 0, sizes[18], clamp(vx / 3000, -0.14, 0.14));
+      g.restore();
+    }
 }
 function complete() {
   won.add(L);
@@ -121,9 +133,12 @@ function frame(now) {
     tracks(dt);
     footprints(dt);
     let ride = L === 5 && finish > 0;
-    for (let o of [...items, ...pets, { x, y, player: true }].sort(
-      (a, b) => a.y - b.y,
-    ))
+    for (let o of [
+      ...items,
+      ...rocks,
+      ...pets.filter((o) => !o.riding),
+      { x, y, player: true },
+    ].sort((a, b) => a.y - b.y))
       drawAtDepth(o, ride);
     powder(dt);
     if (finish) {
@@ -134,7 +149,7 @@ function frame(now) {
       if (ride) {
         a = x - (x + 300) * p * p;
         b = y - (y - 140) * sin(p * 1.57);
-        let k = depth(y) * (1 - 0.5 * p);
+        let k = 1;
         g.save();
         g.translate(a, b);
         g.scale(k, k);
@@ -162,18 +177,8 @@ function frame(now) {
       }
       if (p >= 1 && !$("win").open) complete();
     }
-    if (snowfall())
-      for (let [a, b, s] of flakes.slice(
-        0,
-        Math.floor(264 * Math.min(1, 12 / snowfall())),
-      ))
-        oval(
-          (a + 40 + sin(clock + s) * 31) % 1536,
-          (b + clock * s * (18 + 220 / snowfall())) % 1024,
-          s,
-          s,
-          "#ffffffb0",
-        );
+    weatherStep(dt);
+    drawSnowfall();
   }
   requestAnimationFrame(frame);
 }

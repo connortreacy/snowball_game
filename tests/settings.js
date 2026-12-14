@@ -9,12 +9,8 @@ for (let i = 0; i < 9; i++) {
 if (weather.size !== 9)
   throw Error("Every chapter should have distinct snowfall");
 start(5);
-if (
-  depth(y + 560) >= depth(y + 180) ||
-  depth(y + 180) >= depth(y) ||
-  depth(y) !== 1
-)
-  throw Error("Hill depth reversed");
+for (const ground of [-100, 0, y, y + 180, y + 560, 1250])
+  if (depth(ground) !== 1) throw Error("Variable hill scale");
 for (let i of [7, 8]) {
   start(i);
   let initial = remaining;

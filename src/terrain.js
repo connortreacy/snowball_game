@@ -1,3 +1,14 @@
+// Fixed scenery stays separate from the inventory and the snow map.
+// Keep the rock sprites in the depth sort so the ball can pass behind them.
+let rocks = [];
+function fixTerrain() {
+  rocks = items.filter((o) => o.id === 31);
+  for (let o of rocks) {
+    o.solid = true;
+    o.kind = "rock";
+  }
+  items = items.filter((o) => o.id !== 31);
+}
 function terrain() {
   scrollYards = 0;
   launched = missed = false;
@@ -177,7 +188,5 @@ function scenery() {
       }
     g.restore();
   }
-  for (let p of ice)
-    if (p.y < 1300 && p.y > -250)
-      sprite(33, p.x, p.y, p.w * (L === 5 ? depth(p.y) : 1));
+  for (let p of ice) if (p.y < 1300 && p.y > -250) sprite(33, p.x, p.y, p.w);
 }

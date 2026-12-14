@@ -60,7 +60,7 @@ function scrollHill() {
   let step = clamp(y - 390, 0, drop - scrollYards);
   scrollYards += step;
   y -= step;
-  for (let o of [...items, ...ice, ...puffs]) o.y -= step;
+  for (let o of [...items, ...rocks, ...ice, ...puffs]) o.y -= step;
   if (scrollYards >= drop && got < goal && !missed) {
     missed = true;
     clearInput();

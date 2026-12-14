@@ -63,7 +63,7 @@ const perspective = [
   [0.78, 1.17],
 ];
 function depth(b) {
-  if (L === 5) return 1 - 0.29 * clamp((b - y) / 620, 0, 1) ** 1.4;
+  if (L === 5) return 1;
   if (L >= 6) return 0.81 + 0.37 * clamp((b - 300) / 640, 0, 1);
   const [far, near] = perspective[L];
   return far + (near - far) * clamp((b - 300) / 660, 0, 1);

@@ -1,6 +1,7 @@
 function start(n) {
   cameraReset = true;
   L = n;
+  resetWind();
   seed = 109 + L * 149;
   clearInput();
   items = [];
@@ -22,6 +23,7 @@ function start(n) {
   timing = false;
   if (L >= 6) {
     advanced();
+    fixTerrain();
     hud();
     return;
   }
@@ -63,6 +65,7 @@ function start(n) {
   for (let i = 0; i < goal; i++) place(id, "goal");
   for (let i = 0; i < 9 + L; i++) place(pool[i % pool.length], "extra");
   terrain();
+  fixTerrain();
   hud();
 }
 function say(s) {
@@ -117,10 +120,16 @@ function update(dt) {
     vy *= drag;
     if (dist(vx, vy) < 5) vx = vy = 0;
   }
+  if (pets.some((o) => o.riding) && m > 0.001) {
+    const boost = Math.exp(0.54 * dt);
+    vx *= boost;
+    vy *= boost;
+  }
   if (tangled) {
     vx *= Math.exp(-dt * 0.72);
     vy *= Math.exp(-dt * 0.72);
   }
+  windPush(dt, sliding, m > 0.001, racing);
   let X = x,
     Y = y;
   x = clamp(x + vx * dt, 89 + r * depth(y), 1447 - r * depth(y));
@@ -138,12 +147,13 @@ function update(dt) {
   if (dist(x - X, y - Y) > 0.001) harvest(x - X, y - Y);
   if (racing) scrollHill();
   movePets(dt);
-  for (let o of items) {
+  interactWithPets(dt);
+  for (let o of [...rocks, ...items]) {
     let sep = dist(x - o.x, (y - o.y) * 1.12),
       reach = r * depth(y) + sizes[o.id] * depth(o.y) * 0.32;
     if (sep > reach + 46) o.blocked = false;
     if (o.taken || sep > reach) continue;
-    if (o.solid || 2 * r < sizes[o.id]) {
+    if (o.solid || o.id === 31 || 2 * r < sizes[o.id]) {
       hit(o, reach);
       continue;
     }
@@ -171,7 +181,11 @@ function update(dt) {
       continue;
     }
     let angle = Math.atan2(o.y - y, o.x - x);
-    stuck.push({ id: o.id, v: [cos(angle) * 0.86, sin(angle) * 0.86, 0.51] });
+    stuck.push({
+      id: o.id,
+      bonus: o.kind === "extra",
+      v: [cos(angle) * 0.86, sin(angle) * 0.86, 0.51],
+    });
     if (o.prize) {
       finish = 1;
       clearInput();
